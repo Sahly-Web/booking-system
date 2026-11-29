@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Appointment Booking System | Sahly Web</title><style>
+:root{--bg:#f4f7fb;--card:#fff;--tx:#0f1b2d;--mut:#64748b;--pri:#0ea5e9;--pri2:#0369a1;--bd:#e2e8f0;--ok:#16a34a;--bad:#dc2626;--sh:0 4px 20px rgba(15,27,45,.08)}
+[data-theme=dark]{--bg:#050d1f;--card:#0d1a33;--tx:#e6f0ff;--mut:#8aa0c0;--bd:#1b2c4d;--sh:0 4px 20px rgba(0,0,0,.4)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}.brand i{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#22d3ee,#0369a1);display:inline-block}
+main{max-width:1100px;margin:0 auto;padding:24px}h1{margin:0 0 4px;font-size:26px}p.sub{margin:0 0 20px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;box-shadow:var(--sh)}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;background:var(--pri);color:#fff}button:hover{background:var(--pri2)}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}button.ghost:hover{background:var(--bg)}button.bad{background:var(--bad)}button.sm{padding:5px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--bd);font-size:14px}th{color:var(--mut);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--bg);border:1px solid var(--bd)}
+.stat{font-size:26px;font-weight:700}.mut{color:var(--mut)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.ok{color:var(--ok)}.neg{color:var(--bad)}.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden}.bar>b{display:block;height:100%;background:var(--pri)}
+footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
+@media print{header,footer,.noprint{display:none!important}body{background:#fff;color:#000}}
+</style></head><body>
+<header><div class="brand"><i></i><span>Sahly Web</span></div><button id="tt" class="ghost sm" title="Day / night">Day / Night</button></header>
+<main><h1>Appointment Booking System</h1><p class="sub">Pick a service, a day and a free time slot. Double bookings are blocked.</p>
+<div class="grid g2"><div class="card"><h3>New booking</h3>
+<label>Service</label><select id="svc"></select><label>Date</label><input type="date" id="dt"><label>Time slot</label><div id="slots" class="row"></div>
+<label>Your name</label><input id="nm" placeholder="Full name"><label>Phone</label><input id="ph" placeholder="01xxxxxxxxx"><p><button id="go">Confirm booking</button> <span id="msg" class="mut"></span></p></div>
+<div class="card"><h3>Bookings</h3><div class="row"><div class="stat" id="cnt">0</div><span class="mut">upcoming</span></div><table><thead><tr><th>When</th><th>Service</th><th>Client</th><th></th></tr></thead><tbody id="list"></tbody></table></div></div></main><footer>Built by Sahly Web. Fast, modern websites and web systems.</footer>
+<script>const K='bk_';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('sw_'+K+k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem('sw_'+K+k,JSON.stringify(v))};
+const uid=()=>Math.random().toString(36).slice(2,9),money=n=>'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function theme(t){document.documentElement.dataset.theme=t;localStorage.setItem('sw_theme',t)}
+theme(localStorage.getItem('sw_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('#tt').onclick=()=>theme(document.documentElement.dataset.theme=='dark'?'light':'dark');
+function csv(name,rows){const t=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
+
+
+const S=[['Consultation',30,25],['Haircut',45,15],['Dental check',60,40],['Massage',60,35]];let sel=null;
+const times=[];for(let h=9;h<17;h++){times.push(h+':00');times.push(h+':30')}
+let B=store.get('b',[]);$('#svc').innerHTML=S.map((s,i)=>`<option value=${i}>${s[0]} (${s[1]} min, $${s[2]})</option>`).join('');
+$('#dt').value=new Date().toISOString().slice(0,10);$('#dt').min=$('#dt').value;
+function slots(){const d=$('#dt').value;$('#slots').innerHTML=times.map(t=>{const taken=B.some(b=>b.d==d&&b.t==t);return `<button class="sm ${t==sel?'':'ghost'}" ${taken?'disabled style="opacity:.35"':''} data-t="${t}">${t}</button>`}).join('');$$('#slots button').forEach(b=>b.onclick=()=>{sel=b.dataset.t;slots()})}
+function draw(){B.sort((a,b)=>(a.d+a.t.padStart(5,'0')).localeCompare(b.d+b.t.padStart(5,'0')));$('#cnt').textContent=B.length;$('#list').innerHTML=B.map(b=>`<tr><td>${b.d} ${b.t}</td><td>${esc(S[b.s][0])}</td><td>${esc(b.n)}<br><span class=mut>${esc(b.p)}</span></td><td><button class="sm bad" data-i="${b.id}">Cancel</button></td></tr>`).join('')||'<tr><td colspan=4 class=mut>No bookings yet</td></tr>';$$('#list button').forEach(x=>x.onclick=()=>{B=B.filter(b=>b.id!=x.dataset.i);store.set('b',B);draw();slots()});slots()}
+$('#dt').onchange=()=>{sel=null;slots()};
+$('#go').onclick=()=>{const n=$('#nm').value.trim(),p=$('#ph').value.trim(),d=$('#dt').value;if(!n||!p||!sel||!d){$('#msg').textContent='Fill every field and pick a slot.';return}
+if(B.some(b=>b.d==d&&b.t==sel)){$('#msg').textContent='Slot taken.';return}B.push({id:uid(),s:+$('#svc').value,d,t:sel,n,p});store.set('b',B);sel=null;$('#nm').value=$('#ph').value='';$('#msg').textContent='Booked!';draw()};
+draw();</script></body></html>
